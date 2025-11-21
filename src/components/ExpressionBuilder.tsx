@@ -114,6 +114,25 @@ export function ExpressionBuilder({ expression, onChange, tags, fields, variable
     });
   };
 
+  const sortChildren = (children: ExpressionNode[]): ExpressionNode[] => {
+    return [...children].sort((a, b) => {
+      const order = { 'if': 0, 'elseif': 1, 'else': 2 };
+      return order[a.type] - order[b.type];
+    });
+  };
+
+  const canAddNestedIf = (node: ExpressionNode): boolean => {
+    return !node.children?.some(child => child.type === 'if');
+  };
+
+  const canAddElseIf = (node: ExpressionNode): boolean => {
+    return node.type !== 'else';
+  };
+
+  const canAddElse = (node: ExpressionNode): boolean => {
+    return !node.children?.some(child => child.type === 'else');
+  };
+
   const addNode = (parentId: string | null, type: 'if' | 'elseif' | 'else') => {
     const newNode = createNewNode(type);
     
@@ -122,7 +141,7 @@ export function ExpressionBuilder({ expression, onChange, tags, fields, variable
     } else {
       const updated = updateNodeInTree(expression, parentId, (node) => ({
         ...node,
-        children: [...(node.children || []), newNode]
+        children: sortChildren([...(node.children || []), newNode])
       }));
       onChange(updated);
     }
@@ -289,17 +308,19 @@ export function ExpressionBuilder({ expression, onChange, tags, fields, variable
               size="sm"
               variant="outline"
               onClick={() => addNode(node.id, 'if')}
+              disabled={!canAddNestedIf(node)}
               className="h-7 text-xs"
             >
               <Plus className="w-3 h-3 mr-1" />
               Nested If
             </Button>
             
-            {node.type !== 'else' && (
+            {(node.type === 'if') && (
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => addNode(node.id, 'elseif')}
+                disabled={!canAddElseIf(node)}
                 className="h-7 text-xs"
               >
                 <Plus className="w-3 h-3 mr-1" />
@@ -311,6 +332,7 @@ export function ExpressionBuilder({ expression, onChange, tags, fields, variable
               size="sm"
               variant="outline"
               onClick={() => addNode(node.id, 'else')}
+              disabled={!canAddElse(node)}
               className="h-7 text-xs"
             >
               <Plus className="w-3 h-3 mr-1" />
