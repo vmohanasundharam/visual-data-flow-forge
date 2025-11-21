@@ -19,6 +19,7 @@ export interface ExpressionNode {
   id: string;
   type: 'if' | 'elseif' | 'else';
   condition?: Condition;
+  returnValue?: string;
   children?: ExpressionNode[];
 }
 
@@ -88,6 +89,7 @@ export function ExpressionBuilder({ expression, onChange, tags, fields, variable
     id: `node_${Date.now()}`,
     type,
     condition: type !== 'else' ? createNewCondition() : undefined,
+    returnValue: '',
     children: []
   });
 
@@ -138,6 +140,14 @@ export function ExpressionBuilder({ expression, onChange, tags, fields, variable
       
       return { ...node, condition: updatedCondition };
     });
+    onChange(updated);
+  };
+
+  const updateReturnValue = (nodeId: string, value: string) => {
+    const updated = updateNodeInTree(expression, nodeId, (node) => ({
+      ...node,
+      returnValue: value
+    }));
     onChange(updated);
   };
 
@@ -261,6 +271,17 @@ export function ExpressionBuilder({ expression, onChange, tags, fields, variable
               />
             </div>
           )}
+
+          {/* Return Value */}
+          <div className="flex items-center gap-2 mt-2">
+            <span className="text-xs text-muted-foreground whitespace-nowrap">Return:</span>
+            <Input
+              placeholder="Enter return value (string)"
+              value={node.returnValue || ''}
+              onChange={(e) => updateReturnValue(node.id, e.target.value)}
+              className="flex-1 h-8 text-xs"
+            />
+          </div>
 
           {/* Action buttons */}
           <div className="flex gap-1 mt-2">
